@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# scratch output; commit only the numbers worth keeping (metrics.json, plots)
+results/*.log
+results/tmp/
