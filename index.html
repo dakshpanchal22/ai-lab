@@ -71,6 +71,10 @@
   .demo input[type=text]{flex:1;min-width:200px;background:#07080a;border:1px solid var(--line);
         color:var(--text);font-family:var(--mono);font-size:13px;padding:11px 12px;border-radius:2px}
   .demo input[type=range]{width:180px;accent-color:var(--accent)}
+  .demo button{background:var(--accent);color:#0a0b0d;border:0;font-family:var(--mono);
+        font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;
+        padding:11px 18px;border-radius:2px;cursor:pointer}
+  .demo button:disabled{opacity:.45;cursor:default}
   .demo .out{font-family:var(--mono);font-size:12px;line-height:1.6;color:#d3d7dd;
              background:#07080a;border:1px solid var(--line);border-radius:2px;padding:14px;
              margin-top:14px;min-height:90px;white-space:pre-wrap}
@@ -205,9 +209,10 @@ Fiirstons let, brother it go you bed;</pre>
         <input type="text" id="p" value="ROMEO:" maxlength="40">
         <label for="t">temperature <span id="tv">0.8</span></label>
         <input type="range" id="t" min="0.3" max="1.4" step="0.1" value="0.8">
+        <button id="go" disabled>Generate</button>
       </div>
-      <div class="out" id="out">Loading the model…</div>
-      <p class="note" id="status">The demo runs Arrax 5.1 live, in your browser.</p>
+      <div class="out" id="out">Loading Arrax 5.1 (3.6 MB of weights)…</div>
+      <p class="note" id="status">Runs the real weights in your browser. No server, nothing sent anywhere.</p>
     </div>
   </div>
 </section>
@@ -268,28 +273,49 @@ Fiirstons let, brother it go you bed;</pre>
   </div>
 </footer>
 
+<script src="demo.js"></script>
 <script>
-/* The demo box. When a Space is wired up, set SPACE_URL and the panel loads it.
-   Until then it says plainly that the live demo is not running yet. */
-const SPACE_URL = "";
-const out = document.getElementById('out');
-const statusEl = document.getElementById('status');
-const tSlider = document.getElementById('t');
-const tVal = document.getElementById('tv');
-tSlider.addEventListener('input', () => { tVal.textContent = tSlider.value; });
+(function () {
+  const out = document.getElementById('out');
+  const statusEl = document.getElementById('status');
+  const go = document.getElementById('go');
+  const promptEl = document.getElementById('p');
+  const tSlider = document.getElementById('t');
+  const tVal = document.getElementById('tv');
+  const WEIGHTS = 'experiments/001-arrax-5-1/results/';
 
-if (SPACE_URL) {
-  const f = document.createElement('iframe');
-  f.src = SPACE_URL;
-  f.style.cssText = 'width:100%;height:520px;border:0;border-radius:3px;margin-top:14px';
-  f.allow = 'clipboard-write';
-  document.querySelector('.demo').appendChild(f);
-  out.remove();
-  statusEl.textContent = 'Runs live on Hugging Face Spaces, free CPU tier.';
-} else {
-  out.textContent = 'ROMEO:\nAnd you partle and hart, deturing the she if flater,\nThe leady did shouldy thit rether crost and him.\n\n(recorded sample, temperature 0.8)\n\nThe interactive demo is not live yet: the Hugging Face signup is blocked from this network and I am retrying.';
-  statusEl.textContent = 'Not live yet. The samples above are real output from the finished run.';
-}
+  tSlider.addEventListener('input', () => { tVal.textContent = tSlider.value; });
+
+  let model = null;
+  window.Arrax.load(WEIGHTS).then((m) => {
+    model = m;
+    window.__model = m;
+    go.disabled = false;
+    out.textContent = 'Ready. Arrax 5.1 is loaded and running on your machine.\nPress Generate.';
+  }).catch((e) => {
+    out.textContent = 'Could not load the weights: ' + e;
+    statusEl.textContent = 'The samples above are real output from the run.';
+  });
+
+  let busy = false;
+  go.addEventListener('click', async () => {
+    if (!model || busy) return;
+    busy = true;
+    go.disabled = true;
+    const prompt = promptEl.value || 'ROMEO:';
+    const temp = parseFloat(tSlider.value);
+    out.textContent = '';
+    statusEl.textContent = 'Generating at temperature ' + temp + '…';
+    try {
+      await window.Arrax.generate(model, prompt, 240, temp, (text) => { out.textContent = text; });
+      statusEl.textContent = '240 characters at temperature ' + temp + '. Same weights as the training run.';
+    } catch (e) {
+      out.textContent = 'Generation failed: ' + e;
+    }
+    busy = false;
+    go.disabled = false;
+  });
+})();
 </script>
 
 </body>
