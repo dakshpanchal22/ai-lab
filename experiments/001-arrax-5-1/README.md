@@ -29,6 +29,11 @@ the whole point is that every piece is visible.
 - Data: tiny Shakespeare (Karpathy's char-rnn copy), 1,115,394 characters, split 90/10, character
   vocabulary of 65. No tokenizer, no pretrained anything.
 
+The weights are exported to float16 (`results/arrax-5.1.bin`, 3.6 MB) and `demo.js`
+re-implements the forward pass in JavaScript, so the prompt box on the log page runs the real
+model in the browser with no server behind it. `export_web.py` writes the blob; the JS logits were
+checked against the PyTorch model on the same prompt and agree to float16 precision.
+
 Training command, exactly as run:
 
 ```bash

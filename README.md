@@ -42,8 +42,11 @@ ai-lab/
 │   │   ├── README.md             # the four-section writeup skeleton
 │   │   ├── run.py                # runnable skeleton that writes results/metrics.json
 │   │   └── results/              # raw output: metrics, logs, plots
-│   └── 001-transformer-from-scratch/
-│       └── README.md             # in progress
+│   └── 001-arrax-5-1/            # done: the Arrax 5.1 writeup, code, weights
+│       ├── README.md
+│       ├── model.py              # the transformer, attention written by hand
+│       ├── train.py  sample.py  plot.py
+│       └── results/              # loss curve, metrics, samples, weights
 ```
 
 Each experiment is self-contained: its own folder, its own README, its own `results/`.
@@ -66,10 +69,11 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 # 3. run a specific experiment - each folder says what it needs
-cd experiments/001-transformer-from-scratch
-python3 -m pip install -r requirements.txt     # only if the folder has one
-python3 run.py --help
-python3 run.py                                  # writes into results/
+cd experiments/001-arrax-5-1
+python3 -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python3 train.py --steps 1600 --batch-size 16 --block-size 256 \
+  --n-layer 4 --n-head 6 --d-model 192 --dropout 0.1 --lr 1e-3 --warmup 150
+python3 plot.py && python3 sample.py --prompt "ROMEO:"
 ```
 
 Notes:
@@ -102,6 +106,13 @@ status chip from `queued` to `in progress` to `done`.
 cd ai-lab
 python3 -m http.server 8000      # then open http://localhost:8000
 ```
+
+## The page runs the model itself
+
+`demo.js` is a small JavaScript inference engine that loads the exported weights
+(`results/arrax-5.1.bin`, 3.6 MB of float16) and runs Arrax 5.1 in the browser, so
+the prompt box on the page is real: no server, no API key, no cost. Re-export the
+weights after training with `python3 export_web.py`.
 
 ## License
 
