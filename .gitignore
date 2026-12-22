@@ -5,3 +5,6 @@ __pycache__/
 # scratch output; commit only the numbers worth keeping (metrics.json, plots)
 results/*.log
 results/tmp/
+__pycache__/
+experiments/*/results/ckpt.pt
+experiments/*/results/train.log
