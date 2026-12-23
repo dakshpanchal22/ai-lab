@@ -113,6 +113,7 @@
   <div class="wrap">
     <div><b>AI Lab</b> &nbsp;/&nbsp; Experiment 001</div>
     <div class="right">
+      <a href="chat/">chat with arrax →</a>
       <a href="https://github.com/dakshpanchal22/ai-lab">source ↗</a>
       <span>2026</span>
     </div>
@@ -253,16 +254,28 @@ Fiirstons let, brother it go you bed;</pre>
     <article class="log">
       <div class="num">002</div>
       <div>
-        <p class="t">Retrieval that can be measured</p>
-        <p class="q">With a small hand-built evaluation set, how much does retrieval improve answers over the same model answering from memory alone?</p>
+        <p class="t">Arrax 6 — the text model, bigger</p>
+        <p class="q">2.73M parameters, context 320, trained on Shakespeare plus seven public-domain novels. Val loss 1.6366, against 001's 1.8519.
+          <a href="https://github.com/dakshpanchal22/ai-lab/blob/main/experiments/002-arrax-6/README.md" style="border-bottom:1px solid var(--line)">writeup</a> ·
+          <a href="https://github.com/dakshpanchal22/ai-lab/tree/main/experiments/002-arrax-6" style="border-bottom:1px solid var(--line)">code</a></p>
       </div>
-      <div class="chip">queued</div>
+      <div class="chip done">done</div>
     </article>
     <article class="log">
       <div class="num">003</div>
       <div>
-        <p class="t">An agent with tools and a failure log</p>
-        <p class="q">Given three tools and a task it cannot do in one step, what does a small agent loop get right, and how does it fail?</p>
+        <p class="t">Arrax Chat — a dialogue model, trained from scratch</p>
+        <p class="q">2.71M parameters on 14,711 question/answer pairs from databricks-dolly-15k. Val loss 1.4727. It holds the shape of a conversation and cannot yet answer a question.
+          <a href="chat/" style="border-bottom:1px solid var(--line)">talk to it</a> ·
+          <a href="https://github.com/dakshpanchal22/ai-lab/blob/main/experiments/003-arrax-chat/README.md" style="border-bottom:1px solid var(--line)">writeup</a></p>
+      </div>
+      <div class="chip done">done</div>
+    </article>
+    <article class="log">
+      <div class="num">004</div>
+      <div>
+        <p class="t">Retrieval that can be measured</p>
+        <p class="q">With a small hand-built evaluation set, how much does retrieval improve answers over the same model answering from memory alone?</p>
       </div>
       <div class="chip">queued</div>
     </article>
