@@ -11,7 +11,7 @@
   "use strict";
 
   const WEIGHTS = "../experiments/003-arrax-chat/results/";
-  const MAX_CONTEXT_CHARS = 300; // the model only knows its own block_size
+  const MAX_CONTEXT_CHARS = 240; // must stay under the model block_size of 256
   const STORE_KEY = "arrax-chat-v1";
 
   const el = (id) => document.getElementById(id);

@@ -190,6 +190,7 @@
     for (const ch of prompt) {
       const id = model.stoi[ch];
       if (id === undefined) continue;
+      if (ids.length >= model.meta.block_size - nTokens % 1) break; // never overrun the context
       ids.push(id);
       text += ch;
     }
