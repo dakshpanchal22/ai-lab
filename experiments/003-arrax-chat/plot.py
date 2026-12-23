@@ -1,6 +1,17 @@
-"""Draw the loss curve from a finished run's metrics.json."""
+"""Draw the loss curve from a finished run's metrics.json.
 
+Usage:
+    python3 plot.py --name "Arrax Chat"
+
+The parameter count in the title is the model's unique total, computed from the
+recorded config. The training script prints a lower figure because its counter
+subtracts the output head, which is the same tensor as the token embedding and is
+already counted once by PyTorch; this script counts every parameter once.
+"""
+
+import argparse
 import json
+import math
 
 import matplotlib
 
@@ -8,13 +19,28 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-def main(metrics_path="results/metrics.json", out="results/loss_curve.png"):
-    m = json.load(open(metrics_path))
+def unique_params(m):
+    cfg = m["config"]
+    d = cfg["d_model"]
+    t = cfg["block_size"]
+    layers = cfg["n_layer"]
+    vocab = m["vocab_size"]
+    return vocab * d + t * d + layers * (12 * d * d + 9 * d) + 2 * d
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--metrics", default="results/metrics.json")
+    ap.add_argument("--out", default="results/loss_curve.png")
+    ap.add_argument("--name", default="Arrax", help="model name used in the title")
+    args = ap.parse_args()
+
+    m = json.load(open(args.metrics))
     hist = m["history"]
     train = [(h["step"], h["train_loss"]) for h in hist if "train_loss" in h]
     val = [(h["step"], h["val_loss"]) for h in hist if "val_loss" in h]
     vocab = m["vocab_size"]
-    import math
+    n = unique_params(m)
 
     fig, ax = plt.subplots(figsize=(8, 4.4), dpi=170)
     fig.patch.set_facecolor("#0d0f12")
@@ -27,7 +53,7 @@ def main(metrics_path="results/metrics.json", out="results/loss_curve.png"):
                label=f"random guess: ln({vocab}) = {math.log(vocab):.2f}")
     ax.set_xlabel("step", color="#9aa3ad")
     ax.set_ylabel("cross-entropy, nats/char", color="#9aa3ad")
-    ax.set_title(f"Arrax 5.1 — loss during training ({m['params']:,} params)",
+    ax.set_title(f"{args.name} — loss during training ({n:,} params)",
                  color="#e8e8e4", fontsize=11)
     ax.tick_params(colors="#9aa3ad", labelsize=8)
     for s in ax.spines.values():
@@ -37,8 +63,8 @@ def main(metrics_path="results/metrics.json", out="results/loss_curve.png"):
     for t in leg.get_texts():
         t.set_color("#c9cdd4")
     fig.tight_layout()
-    fig.savefig(out, facecolor=fig.get_facecolor())
-    print(f"wrote {out}")
+    fig.savefig(args.out, facecolor=fig.get_facecolor())
+    print(f"wrote {args.out} ({n:,} params)")
 
 
 if __name__ == "__main__":
