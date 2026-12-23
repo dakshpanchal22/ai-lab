@@ -28,8 +28,8 @@
   }
 
   async function load(base) {
-    const meta = await (await fetch(base + "arrax-5.1.json")).json();
-    const buf = await (await fetch(base + "arrax-5.1.bin")).arrayBuffer();
+    const meta = await (await fetch(base + "arrax-chat.json")).json();
+    const buf = await (await fetch(base + "arrax-chat.bin")).arrayBuffer();
     const u16 = new Uint16Array(buf);
     const f32 = new Float32Array(u16.length);
     for (let i = 0; i < u16.length; i++) f32[i] = halfToFloat(u16[i]);
