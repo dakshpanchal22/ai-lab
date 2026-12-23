@@ -403,12 +403,11 @@ Step & Val & Train & Step & Val & Step & Val \\
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{loss_curve_51.png}
-\caption{Arrax~5.1, drawn from \texttt{results/metrics.json} with the run's own
-\texttt{plot.py}. The title gives the true parameter count from
-Table~\ref{tab:config}; the committed PNG carries the script's count of 1,825,920. Thin
-line: training loss at logged steps. Thick line: validation loss at each evaluation. Dotted
-line: uniform-guess baseline $\ln 65 = 4.17$. The validation curve is still descending at
-the last point.}
+\caption{Arrax~5.1, produced by the run's own plotting script from
+\texttt{results/metrics.json}; this is the same image as the committed
+\texttt{results/loss\_curve.png}. Thin line: training loss at logged steps. Thick line:
+validation loss at each evaluation. Dotted line: uniform-guess baseline
+$\ln 65 = 4.17$. The validation curve is still descending at the last point.}
 \label{fig:curve51}
 \end{figure*}
 
@@ -521,9 +520,10 @@ run stopped at 6,080 steps of a planned 8,800 with the curve still descending.}
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{loss_curve_6.png}
-\caption{Arrax~6, drawn from \texttt{results/metrics.json} with the same plotting code and
-the true parameter count; no curve image is committed for this run. Dotted line:
-uniform-guess baseline $\ln 84 = 4.43$. Stopped at 3,070 steps of a planned 7,200.}
+\caption{Arrax~6, produced by the run's own plotting script from
+\texttt{results/metrics.json}; this is the same image as the committed
+\texttt{results/loss\_curve.png}. Dotted line: uniform-guess baseline $\ln 84 = 4.43$.
+Stopped at 3,070 steps of a planned 7,200.}
 \label{fig:curve6}
 \end{figure*}
 
