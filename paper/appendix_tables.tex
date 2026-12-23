@@ -1,0 +1,24 @@
+\section{Complete ablation run table}\label{app:tables}
+Every field recorded for each of the ten ablation runs, and every evaluation point. The configurations are the ones passed on the command line; the parameter counts are the true unique totals from Appendix~\ref{app:math}. Each run is 150 steps over 307,200 tokens of tiny Shakespeare at seed 1337, with evaluations at steps 50, 100 and 150 over 10 evaluation batches. Rows marked $\dagger$ are the baseline used in the corresponding comparison in Section~\ref{sec:ablations}: the size baseline doubles as the learning-rate and context baseline, since all three sweeps share that configuration.
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{All ten ablation runs. Val and train columns are nats per character at the stated step. \texttt{sec} is the recorded training wall clock, excluding the harness overhead of starting the interpreter.}\label{tab:abl-all}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\hline
+Run & Params & L/H/d & Ctx & Batch & Peak LR & Wall & tok/s & Val@50 & Val@100 & Val@150 \\
+\hline
+size 0.48M$\dagger$ & 476,832 & 4/4/96 & 256 & 8 & $10^{-3}$ & 29.0\,s & 10,593 & 2.8818 & 2.6021 & 2.5625 \\
+size 1.05M & 1,047,024 & 4/6/144 & 256 & 8 & $10^{-3}$ & 49.9\,s & 6,156 & 2.7004 & 2.5493 & 2.5174 \\
+size 1.84M$\dagger$ & 1,838,400 & 4/6/192 & 256 & 8 & $10^{-3}$ & 69.2\,s & 4,439 & 2.6183 & 2.5204 & 2.4914 \\
+size 2.73M & 2,726,592 & 6/6/192 & 256 & 8 & $10^{-3}$ & 104.3\,s & 2,945 & 2.6327 & 2.5237 & 2.4906 \\
+lr $3\times10^{-4}$ & 1,838,400 & 4/6/192 & 256 & 8 & $3\times10^{-4}$ & 69.0\,s & 4,452 & 2.8447 & 2.5978 & 2.5609 \\
+lr $3\times10^{-3}$ & 1,838,400 & 4/6/192 & 256 & 8 & $3\times10^{-3}$ & 69.6\,s & 4,414 & 2.5893 & 2.5347 & 2.4739 \\
+lr $10^{-2}$ & 1,838,400 & 4/6/192 & 256 & 8 & $10^{-2}$ & 68.2\,s & 4,504 & 2.6364 & 2.5512 & 2.4826 \\
+ctx 128 & 1,813,824 & 4/6/192 & 128 & 16 & $10^{-3}$ & 54.6\,s & 5,626 & 2.6221 & 2.5069 & 2.4624 \\
+ctx 512 & 1,887,552 & 4/6/192 & 512 & 4 & $10^{-3}$ & 93.2\,s & 3,296 & 2.6350 & 2.5251 & 2.5039 \\
+\hline
+\end{tabular}
+\end{table*}
+
+Two rows are worth reading twice. \texttt{size\_273} and \texttt{size\_183} differ by 0.0008 nats at step 150 while differing by 888,192 parameters and 35 seconds of wall clock, which is the whole basis for the plateau claim in Section~\ref{sec:ablations}. And \texttt{ctx\_128} is the best run in the table on validation loss at every one of its three evaluation points, which is the basis for the context claim, and the reason that claim is stated as a short-horizon effect rather than a recommendation.

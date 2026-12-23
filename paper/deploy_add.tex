@@ -1,0 +1,32 @@
+\subsection{Deployment: the same weights in a browser}\label{sec:deploy}
+
+Both published models also run client-side, with no server in the loop. The mechanism is worth
+describing because it is a check on the forward pass rather than a demo: if a second implementation
+in a different language, reading only the exported weights, reproduces the PyTorch model's output,
+then the export is faithful and the forward pass is understood well enough to be reimplemented.
+
+\paragraph{The export.} \texttt{export\_web.py} writes two files per model: a float16 blob holding
+every tensor, and a JSON manifest giving each tensor's name and shape along with the
+character-to-index map. Arrax~5.1's blob is 3.6~MB and Arrax~Chat's is 5.5~MB, small enough to
+ship from a static host. Casting to float16 halves the file size and is the only lossy step in the
+pipeline; the checkpoint on disk stays float32.
+
+\paragraph{The second implementation.} \texttt{demo.js} and \texttt{chat/engine.js} reimplement the
+forward pass in JavaScript: the embedding lookup, the pre-LayerNorm blocks, the head split, the
+scaled scores, the mask, the softmax, the weighted sum, the output projection and the sampling
+loop. The experiment writeup records that the JavaScript logits were checked against the PyTorch
+model on the same prompt and agree to float16 precision; that check is the reason the demo is
+evidence rather than decoration.
+
+\paragraph{What it costs.} Decoding is one token at a time, in JavaScript, on a single thread with
+no batching. Measured in a desktop Chrome session during the preparation of this report, the chat
+page produced 252 characters in about 20 seconds, roughly 13 characters per second, against 2,770
+tokens per second for the same model in PyTorch on one CPU core. That is a factor of about 200, and
+it is the honest price of running the real weights in a browser instead of calling an API. The
+float16 rounding is visible only in the low bits of the logits and does not change the character
+chosen in ordinary sampling.
+
+\paragraph{Why it is in the report at all.} Because a language model that can be shipped as a 3.6~MB
+file and run by a reader on their own machine is a different kind of artifact from a model behind
+an endpoint, and the difference is exactly what this paper is about: nothing in either model is
+hidden behind a service.

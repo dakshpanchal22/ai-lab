@@ -1,0 +1,146 @@
+\appendix
+
+\section{Derivations}\label{app:math}
+
+This appendix works the arithmetic the main text uses, so that a reader can check it rather than
+take it on trust. Nothing here is new; the point is that every formula in the paper can be
+reconstructed from the code and the configuration in a few lines.
+
+\subsection{Cross-entropy, nats and bits}
+
+For a sequence of $T$ characters with targets $y_t \in \{1,\dots,V\}$ and model distribution
+$p_\theta(\cdot \mid x_{<t})$, the training objective is the mean negative log-likelihood
+\begin{equation}
+\mathcal{L}(\theta) = -\frac{1}{T}\sum_{t=1}^{T} \log p_\theta(y_t \mid x_{<t}),
+\end{equation}
+which is the cross-entropy between the empirical distribution at each position and the model's
+prediction, and is what \texttt{F.cross\_entropy} computes over the flattened logits. Because the
+logarithm is natural, $\mathcal{L}$ is in \emph{nats per character}. A model that assigns uniform
+probability to all $V$ characters has $p_\theta = 1/V$ everywhere, so
+\begin{equation}
+\mathcal{L}_{\text{uniform}} = -\log \frac{1}{V} = \ln V,
+\end{equation}
+which gives the baselines in the main tables: $\ln 65 = 4.174$ for Arrax~5.1, $\ln 84 = 4.431$ for
+Arrax~6 and $\ln 96 = 4.564$ for Arrax~Chat. The quantity reported as bits per character is the
+same number in base 2,
+\begin{equation}
+\mathcal{L}_{\text{bits}} = \frac{\mathcal{L}_{\text{nats}}}{\ln 2},
+\end{equation}
+so 1.8519 nats is $1.8519/0.6931 = 2.672$ bits, and the uniform baseline of 4.174 nats is 6.022
+bits, which is exactly $\log_2 65$. Reporting bits as well as nats is not decoration: it is the
+only way to compare a 65-character model with a 96-character one without the vocabulary size
+silently changing the scale. Perplexity, if wanted, is $e^{\mathcal{L}}$; it is not reported here
+because at the character level it has no intuitive reading.
+
+\subsection{Why the scores are divided by $\sqrt{d_h}$}
+
+Consider one head with query and key vectors $q, k \in \mathbb{R}^{d_h}$ whose components are
+independent with mean zero and variance $\sigma^2$. Then
+\begin{equation}
+\mathrm{Var}\Big(\sum_{i=1}^{d_h} q_i k_i\Big) = \sum_{i=1}^{d_h}\mathrm{Var}(q_i k_i)
+= d_h\,\sigma^4,
+\end{equation}
+using independence and $\mathbb{E}[q_i]=\mathbb{E}[k_i]=0$, so the standard deviation of the raw
+dot product grows as $\sigma^2\sqrt{d_h}$. Dividing by $\sqrt{d_h}$ makes the standard deviation
+independent of head width, which keeps the logits in a range where the softmax has a usable
+gradient. Without the division, a wide head produces scores large enough that the softmax saturates
+onto a single position, its Jacobian vanishes, and the head stops learning. This is the argument of
+\citet{vaswani2017attention} and it is why the code has
+\texttt{/ math.sqrt(self.d\_head)} and not a learned temperature.
+
+The softmax itself is
+\begin{equation}
+A_{ij} = \frac{\exp(S_{ij})}{\sum_{j'=1}^{T}\exp(S_{ij'})},
+\end{equation}
+computed over the last axis. Numerically the implementation relies on the standard shift
+invariance, $\mathrm{softmax}(s) = \mathrm{softmax}(s - \max_j s_j)$, which PyTorch's
+\texttt{softmax} applies internally; the masked entries are set to $-\infty$ before the softmax, so
+their exponentials are exactly zero and the row still sums to one over the permitted positions.
+
+\subsection{The causal mask}
+
+The mask is the strictly-upper-triangular indicator,
+\begin{equation}
+M_{ij} = \begin{cases} 0 & j \le i, \\ -\infty & j > i,\end{cases}
+\end{equation}
+added to the scaled scores before the softmax. Since $e^{-\infty}=0$, position $i$ attends only to
+positions $j \le i$, which is what makes the model a next-character predictor: the prediction for
+position $t$ cannot see $y_t$. The mask is stored as a boolean buffer of shape
+$1\times1\times T_{\max}\times T_{\max}$ and sliced to $T$ at use, so a single allocation serves
+every batch shape and it is not a trainable parameter. In the implementation the mask is applied
+with \texttt{masked\_fill} on the negation of the buffer, which is equivalent to adding $M$ and
+avoids materialising a float copy.
+
+\subsection{Parameter count, and where the script's counter goes wrong}
+
+One block contains: four attention projections of $d\times d$ with no bias, $4d^2$; two LayerNorms
+with a gain and a bias each, $4d$; the MLP's first layer $d\times 4d$ with bias, $4d^2+4d$; and its
+second layer $4d\times d$ with bias, $4d^2+d$. Summing,
+\begin{equation}
+4d^2 + 4d + (4d^2+4d) + (4d^2+d) = 12d^2 + 9d .
+\end{equation}
+With vocabulary $V$, context $T$, $L$ blocks and a final LayerNorm of $2d$, and counting the tied
+embedding once, the unique total is
+\begin{equation}
+N = \underbrace{Vd}_{\text{token emb.}} + \underbrace{Td}_{\text{position emb.}}
+  + \underbrace{L(12d^2+9d)}_{\text{blocks}} + \underbrace{2d}_{\text{final LN}} .
+\end{equation}
+
+The training script reports a smaller number. Its \texttt{num\_params} is
+\begin{equation}
+\hat{N} = \sum_{p \in \text{params}} |p| \;-\; |W_{\text{head}}| ,
+\end{equation}
+and the intent is to avoid counting the tied matrix twice. But PyTorch's
+\texttt{named\_parameters} already removes duplicates: since \texttt{head.weight} and
+\texttt{tok\_emb.weight} are the same tensor, it is yielded once, so the sum already counts it
+once and the subtraction removes it entirely. Hence
+\begin{equation}
+\hat{N} = N - Vd ,
+\end{equation}
+which is exact for all three models: $1{,}838{,}400-65\cdot192 = 1{,}825{,}920$;
+$2{,}742{,}528-84\cdot192 = 2{,}726{,}400$; $2{,}732{,}544-96\cdot192 = 2{,}714{,}112$. The
+shortfall is 0.68, 0.59 and 0.68 percent respectively. The paper uses $N$ and records $\hat{N}$
+alongside it, because the published artifacts carry $\hat{N}$.
+
+\subsection{The learning-rate schedule}
+
+The rate at step $t$ is
+\begin{equation}
+\eta(t) = \eta_{\max}\,\frac{t+1}{t_w}, \qquad t < t_w,
+\end{equation}
+and for $t \ge t_w$
+\begin{equation}
+\eta(t) = \eta_{\max}\Big(f_{\min} + \frac{1-f_{\min}}{2}\big(1+\cos \pi p\big)\Big),
+\end{equation}
+where $p = \min\big(1, (t-t_w)/(t_{\max}-t_w)\big)$ is the fraction of the decay completed, with $\eta_{\max}$ the peak, $t_w$ the warmup length, $t_{\max}$ the planned step count and
+$f_{\min}=0.1$. Two properties are worth checking against the recorded runs.
+
+\emph{Continuity.} At $t=t_w$ the warmup branch would give $\eta_{\max}(t_w+1)/t_w$, slightly above
+the peak, and the cosine branch gives exactly $\eta_{\max}$ because $\cos 0 = 1$. The junction is
+therefore continuous to within one step of warmup, which is the intended behaviour: the recorded
+history shows the peak rate $9.97\times10^{-4}$ at step 200 of the Arrax~5.1 run against a nominal
+$10^{-3}$, consistent with the schedule being evaluated at integer steps.
+
+\emph{Endpoint.} At $t=t_{\max}$, $p=1$ and $\cos\pi=-1$, so $\eta = \eta_{\max} f_{\min}$. The
+Arrax~5.1 history records exactly $1.0\times10^{-4}$ at step 1,600, which is $10^{-3}\times0.1$ and
+confirms that the run reached the end of its schedule rather than stopping early.
+
+\emph{Where the compute goes.} With $t_w=150$ and $t_{\max}=1600$, the cosine argument runs from
+$0$ to $\pi$ over 1,450 steps, so the rate spends its first half (steps 150 to 875) above
+$\eta_{\max}(f_{\min} + (1-f_{\min})/2) = 0.55\eta_{\max}$ and its last quarter below
+$0.18\eta_{\max}$. Roughly a third of the run's steps happen at less than a fifth of the peak rate,
+which is the standard price of a cosine tail and is one reason a 1,600-step run and a 150-step run
+want different peaks.
+
+\subsection{Decoupled weight decay}
+
+AdamW applies decay to the weights directly rather than through the gradient
+\citep{loshchilov2019adamw},
+\begin{equation}
+\theta_{t+1} = \theta_t - \eta_t\Big(\frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon} + \lambda\,\theta_t\Big),
+\end{equation}
+where $\hat{m}_t$ and $\hat{v}_t$ are the bias-corrected first and second moment estimates and
+$\lambda$ is the decay. The code applies $\lambda=0.01$ only to parameters with two or more
+dimensions, so matrices are decayed and LayerNorm gains and all biases are not. The reason is that
+decay on a gain pulls it toward zero, which fights the normalisation it exists to provide, and
+decay on a bias is a shrinkage prior on an offset that carries no scale information.

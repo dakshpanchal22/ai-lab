@@ -1,0 +1,14 @@
+\paragraph{Reporting standards and the variance problem.} A paper that claims completeness is
+answerable to the literature on what completeness means. \citet{dodge2019show} argue that
+experimental results should be reported with the compute budget and with a measure of dispersion
+across runs, not as a single number per configuration, because a single number invites comparisons
+the data cannot support. \citet{bouthillier2021accounting} make the sharper version of the point:
+across random seeds, the variation in a benchmark score can be larger than the differences between
+the methods being compared, so a ranking built on one run per method may be a ranking of seeds.
+
+This report does not meet that standard and says so in Section~\ref{sec:threats} rather than
+defending it. One seed per configuration, no confidence intervals, and a stated threshold below
+which a difference should not be read as real. The reason for naming the standard anyway is that a
+reader is entitled to know which one the work is being measured against, and because the ablation
+section is where the cost of the shortcut is visible: the size sweep's last two models differ by
+0.0008 nats, which is exactly the kind of gap the variance literature warns about.
