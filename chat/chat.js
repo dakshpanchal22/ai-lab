@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  const WEIGHTS = "../experiments/002-arrax-6/results/";
+  const WEIGHTS = "../experiments/003-arrax-chat/results/";
   const MAX_CONTEXT_CHARS = 300; // the model only knows its own block_size
   const STORE_KEY = "arrax-chat-v1";
 
@@ -44,7 +44,7 @@
     wrap.className = "msg " + role;
     const who = document.createElement("div");
     who.className = "who";
-    who.textContent = role === "user" ? "you" : "arrax 6";
+    who.textContent = role === "user" ? "you" : "arrax chat";
     const body = document.createElement("div");
     body.className = "body";
     body.textContent = text;
